@@ -57,8 +57,7 @@ const Step2 = ({ formData, updateFormData, prevStep, nextStep }) => {
         className="w-full p-3 mb-4 border rounded-md text-sm"
       />
       <div className="flex justify-between">
-        <button onClick={prevStep} className="w    	    
-        w-1/2 p-3 bg-gray-200 text-gray-700 border rounded-md font-semibold text-base">
+        <button onClick={prevStep} className="w-1/2 p-3 bg-gray-200 text-gray-700 border rounded-md font-semibold text-base">
           Back
         </button>
         <button onClick={handleNext} className="w-1/2 p-3 bg-yellow-400 text-black rounded-md font-semibold text-base">

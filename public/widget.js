@@ -9,6 +9,10 @@
   }
 
   function showPopup() {
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', showPopup, { once: true });
+      return;
+    }
     if (document.querySelector('#app1-popup')) return;
 
     const overlay = document.createElement('div');
@@ -32,12 +36,12 @@
         check: () => window.ReactDOM && window.ReactDOM.createRoot,
       },
       {
-        src: 'https://cdn.jsdelivr.net/npm/react-router-dom@6/dist/umd/react-router-dom.production.min.js',
+        src: 'https://cdn.jsdelivr.net/npm/react-router-dom@6.8.1/dist/umd/react-router-dom.production.min.js',
         check: () => window.ReactRouterDOM,
       },
       {
-        src: '/popup.bundle.js', // Adjust to your hosted URL for external apps
-        check: () => window.Popup && typeof window.Popup === 'function',
+        src: 'http://localhost:3002/popup.bundle.js',
+        check: () => window.Popup && (typeof window.Popup === 'function' || typeof window.Popup === 'object' || (window.Popup.default && typeof window.Popup.default === 'function')),
       },
     ];
 
@@ -46,17 +50,24 @@
     function loadNextScript() {
       if (currentScriptIndex >= scripts.length) {
         // All scripts loaded, render popup
-        if (!window.Popup || typeof window.Popup !== 'function') {
+        if (!window.Popup || (typeof window.Popup !== 'function' && typeof window.Popup !== 'object' && !(window.Popup.default && typeof window.Popup.default === 'function'))) {
           console.error('Popup component is not a valid React component. Ensure popup.bundle.js is loaded correctly and exports Popup properly.');
           return;
         }
         try {
+          console.log('Popup component:', window.Popup);
+          console.log('React:', window.React);
+          console.log('ReactDOM:', window.ReactDOM);
+          
+          const PopupComponent = window.Popup.default || window.Popup;
+          
           const root = window.ReactDOM.createRoot(document.getElementById('popup-root'));
           root.render(
-            window.React.createElement(window.Popup, {
+            window.React.createElement(PopupComponent, {
               onClose: () => {
-                document.getElementById('app1-popup').remove();
-                document.body.style.overflow = '';
+                const overlay = document.getElementById('app1-popup');
+                if (overlay) overlay.remove();
+                if (document.body && document.body.style) document.body.style.overflow = '';
                 const prev = localStorage.getItem('lastValidPath') || '/';
                 history.replaceState({}, '', prev);
               },
@@ -70,7 +81,6 @@
 
       const { src, check } = scripts[currentScriptIndex];
       if (check()) {
-        // Script already loaded, move to next
         currentScriptIndex++;
         loadNextScript();
       } else {
@@ -96,6 +106,7 @@
 
   function handlePathChange(path) {
     if (path === '/test') {
+      // Show popup without changing the URL
       showPopup();
     } else {
       localStorage.setItem('lastValidPath', path);
@@ -106,16 +117,14 @@
   const lastValid = localStorage.getItem('lastValidPath') || '/';
 
   if (currentPath === '/test') {
+    // Restore the previous valid path before showing the popup
     history.replaceState({}, '', lastValid);
+    showPopup();
     setTimeout(() => {
-      showPopup();
       history.pushState({}, '', '/test');
-    }, 100);
+    }, 1000);
   } else {
     localStorage.setItem('lastValidPath', currentPath);
-    if (currentPath === '/test') {
-      showPopup();
-    }
   }
 
   const originalPushState = history.pushState;
